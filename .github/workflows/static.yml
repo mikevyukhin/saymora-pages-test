@@ -1,0 +1,33 @@
+name: Deploy SAYMORA test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Unpack the public test snapshot
+        run: |
+          cat saymora-public.zip.part00 saymora-public.zip.part01 > /tmp/saymora.zip
+          echo "e4b3d7bd460f053d7f33b3895a22b22915b689715cd8c30165dacabe789d4aff  /tmp/saymora.zip" | sha256sum -c -
+          unzip -q /tmp/saymora.zip -d _site
+          test -s _site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
