@@ -11,7 +11,7 @@ concurrency:
   group: pages
   cancel-in-progress: false
 env:
-  INDEX_PRODUCTION: "false"
+  INDEX_PRODUCTION: "true"
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -50,6 +50,9 @@ jobs:
                   text = text.replace('<meta name="robots" content="noindex, follow">', '<meta name="robots" content="index, follow">')
               assert "<head>" in text and "G-ML0K524HJ2" not in text
               page.write_text(text.replace("<head>", "<head>\n" + gtag, 1), encoding="utf-8")
+          if os.environ["INDEX_PRODUCTION"] == "true":
+              Path("_site/robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://saymora.ru/sitemap.xml\n", encoding="utf-8")
+              Path("_site/sitemap.xml").write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://saymora.ru/</loc></url><url><loc>https://saymora.ru/en.html</loc></url></urlset>', encoding="utf-8")
           PY
           test -s _site/index.html
       - uses: actions/upload-pages-artifact@v4
