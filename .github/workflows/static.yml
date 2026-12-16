@@ -85,7 +85,7 @@ jobs:
                   strip_link = r'<a\b[^>]*href="' + prefix + r'/ne-po-planu/"[^>]*>(?:(?!</a>).)*?<strong[^>]*>(?:Не по плану|Not as Planned|Not as planned)</strong>\s*</a>'
                   def strip_label(match):
                       anchor = match[0]
-                      return re.sub(r'\s+href="[^"]+"','',anchor,count=1)
+                      return re.sub(r'\s+href="[^"]+"',' href="#first-ep"',anchor,count=1)
                   source, n = re.subn(strip_link, strip_label, source, count=1, flags=re.S|re.I)
                   assert n == 1, (filename,'album chip')
                   page.write_text(source, encoding="utf-8")
