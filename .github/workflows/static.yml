@@ -77,7 +77,7 @@ jobs:
                   about_route = prefix + "/about/"
                   nav_about = '<a href="' + about_route + '">' + about_label + '</a></nav>'
                   assert source.count(nav_about) == 1, filename
-                  source = source.replace(nav_about, '</nav>', 1)
+                  source = source.replace(nav_about, '<a href="#about">' + about_label + '</a></nav>', 1)
                   more_label = "More about SAYMORA" if prefix else "Подробнее о проекте"
                   more_about = '<p class="about-page-link"><a href="' + about_route + '" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:.35em">' + more_label + '</a></p>'
                   source, moved = re.subn(r'(<div class="about-copy">.*?)(</div>)', lambda m: m[1] + more_about + m[2], source, count=1, flags=re.S)
