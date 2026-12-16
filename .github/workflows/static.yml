@@ -23,6 +23,8 @@ jobs:
           cat saymora-public.zip.part00 saymora-public.zip.part01 > /tmp/saymora.zip
           echo "e4b3d7bd460f053d7f33b3895a22b22915b689715cd8c30165dacabe789d4aff  /tmp/saymora.zip" | sha256sum -c -
           unzip -q /tmp/saymora.zip -d _site
+          echo "0d391d201bf49776c17d96e93af6313e12df1a527e359ab17373b6a81c88f5c7  saymora-editorial.zip" | sha256sum -c -
+          unzip -nq saymora-editorial.zip -d _site
           python3 - <<'PY'
           from pathlib import Path
           import os
@@ -40,7 +42,7 @@ jobs:
             document.head.appendChild(loader);
           })();
           </script>"""
-          for name in ("index.html", "en.html"):
+          for name in ("index.html", "en.html", "about/index.html", "ne-po-planu/index.html", "en/about/index.html", "en/ne-po-planu/index.html"):
               page = Path("_site") / name
               text = page.read_text(encoding="utf-8")
               if os.environ["INDEX_PRODUCTION"] == "true":
@@ -50,6 +52,25 @@ jobs:
           if os.environ["INDEX_PRODUCTION"] == "true":
               Path("_site/robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://saymora.ru/sitemap.xml\n", encoding="utf-8")
               Path("_site/sitemap.xml").write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://saymora.ru/</loc></url><url><loc>https://saymora.ru/en.html</loc></url></urlset>', encoding="utf-8")
+          from xml.etree.ElementTree import Element, SubElement, tostring
+          import re
+          if os.environ["INDEX_PRODUCTION"] == "true":
+              for filename, prefix in (("index.html", ""), ("en.html", "/en")):
+                  page = Path("_site") / filename
+                  source = page.read_text(encoding="utf-8")
+                  for before, after in (("#about", prefix + "/about/"), ("#first-ep", prefix + "/ne-po-planu/")):
+                      needle = 'href="' + before + '"'
+                      assert source.count(needle) == 1, (filename, needle)
+                      source = source.replace(needle, 'href="' + after + '"', 1)
+                  for lang, dest in (("ru", "/"), ("en", "/en.html"), ("x-default", "/")):
+                      regex = r'(<link rel="alternate" hreflang="' + lang + r'" href=")[^"]+("\s*>)'
+                      source, n = re.subn(regex, lambda m: m[1] + "https://saymora.ru" + dest + m[2], source)
+                      assert n == 1, (filename, lang)
+                  page.write_text(source, encoding="utf-8")
+              sitemap = Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
+              for route in ("/", "/en.html", "/ne-po-planu/", "/about/", "/en/ne-po-planu/", "/en/about/"):
+                  SubElement(SubElement(sitemap, "url"), "loc").text = "https://saymora.ru" + route
+              Path("_site/sitemap.xml").write_bytes(tostring(sitemap, encoding="utf-8", xml_declaration=True))
           PY
           test -s _site/index.html
       - uses: actions/upload-pages-artifact@v4
