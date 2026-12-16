@@ -182,8 +182,15 @@ jobs:
             .sr-page .sr-platform-logo{width:18px;height:18px}
           }
           @media(max-width:355px){.sr-page .sr-platforms{grid-template-columns:1fr}.sr-page .sr-cta{padding-inline:10px}}
+          .sr-about-page .sr-visual-story{padding-block:clamp(36px,6vw,76px) clamp(38px,5vw,70px);border-top:1px solid #a377593b}
+          .sr-about-page .sr-visual-story h2{font-size:clamp(26px,3.2vw,42px);margin-bottom:14px}
+          .sr-about-page .sr-visual-story p{margin:0;color:#dfcbbb;font:300 clamp(16px,1.6vw,20px)/1.55 Ubuntu,sans-serif;max-width:54ch}
+          .sr-about-page .sr-seam::after{background:linear-gradient(180deg,#100907,transparent 15%,transparent 88%,#e7d6b9 100%)}
+          .sr-about-page .sr-footer{justify-content:flex-start;column-gap:clamp(18px,3vw,40px);row-gap:0;align-items:center;margin-top:0}
+          .sr-about-page .sr-footer-contact{display:inline-flex;align-items:center;gap:.45em;color:#ceb39e;margin-left:auto;font-size:14px}
+          @media(max-width:520px){.sr-about-page .sr-footer-contact{margin-left:0;width:100%}.sr-about-page .sr-footer .sr-footer-brand{min-height:44px}}
           '''
-          (base / 'editorial/saymora-chapters-v2.css').write_text(css, encoding='utf-8')
+          (base / 'editorial/saymora-chapters-v3.css').write_text(css, encoding='utf-8')
           def change(src, pattern, replacement):
               src, n = re.subn(pattern, replacement, src, count=1, flags=re.S)
               assert n == 1, pattern
@@ -221,9 +228,17 @@ jobs:
                       source = source.replace(seam[0],'',1).replace('<section class="sr-light">',seam[0]+'<section class="sr-light">',1)
                       source = change(source,r'<section class="sr-wrap sr-detail">(<h2>.*?</p>)(<h2>.*?</a>)</section>',r'<section class="sr-wrap sr-detail sr-about-detail"><div>\1</div><div>\2</div></section>')
                       source = change(source,r'<p class="sr-kicker">[^<]*</p>(?=<h1>)','')
+                      detail = re.search(r'<section class="sr-wrap sr-detail sr-about-detail"><div>(.*?)</div><div>(.*?)</div></section>',source,re.S)
+                      assert detail, str(p)
+                      contact = re.search(r'<a\b[^>]*>.*?</a>',detail[2],re.S)
+                      assert contact, str(p)
+                      source = source.replace(detail[0],'',1).replace(seam[0],'<section class="sr-wrap sr-detail sr-visual-story">' + detail[1] + '</section>' + seam[0],1)
+                      contact_label = 'Contact' if en else 'Для связи'
+                      source = change(source,r'(<footer class="sr-wrap sr-footer">.*?)(</footer>)',lambda m: m[1] + '<span class="sr-footer-contact"><span>' + contact_label + ':</span> ' + contact[0] + '</span>' + m[2])
+                      source = source.replace('class="sr-page"','class="sr-page sr-about-page"',1)
                   assert original_head == source.split('</head>',1)[0], str(p)
                   assert source.count('<h1>') == 1, str(p)
-                  p.write_text(source.replace('</head>','<link rel="stylesheet" href="/editorial/saymora-chapters-v2.css"></head>',1),encoding='utf-8')
+                  p.write_text(source.replace('</head>','<link rel="stylesheet" href="/editorial/saymora-chapters-v3.css"></head>',1),encoding='utf-8')
           PY
           test -s _site/index.html
       - uses: actions/upload-pages-artifact@v4
