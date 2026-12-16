@@ -219,8 +219,14 @@ jobs:
           .sr-page #listen .sr-platforms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
           .sr-page #listen .sr-platforms .sr-cta{width:100%;justify-content:center;white-space:normal;text-align:center;line-height:1.2}
           @media(max-width:700px){.sr-page #listen .sr-platforms{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+          .sr-page .masthead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:8px;align-items:center}
+          .sr-page .masthead .mast-brand{min-width:0;max-width:100%;justify-self:start}
+          .sr-page .masthead .mast-brand img{max-width:100%}
+          .sr-page .masthead .language-switch{justify-self:end;white-space:nowrap}
+          .sr-page .masthead .header-pair{display:inline-flex;justify-content:center;align-items:center;width:76px;height:29px;pointer-events:none}
+          @media(max-width:700px){.sr-page .masthead .header-pair{width:49px;height:22px}}
           '''
-          (base / 'editorial/saymora-chapters-v5.css').write_text(css, encoding='utf-8')
+          (base / 'editorial/saymora-chapters-v6.css').write_text(css, encoding='utf-8')
           def change(src, pattern, replacement):
               src, n = re.subn(pattern, replacement, src, count=1, flags=re.S)
               assert n == 1, pattern
@@ -235,7 +241,11 @@ jobs:
                   original_head = source.split('</head>', 1)[0]
                   wordmark = '<img src="/assets/wordmark.svg" alt="SAYMORA" width="135" height="22">'
                   assert (base / 'assets/wordmark.svg').is_file()
-                  source = change(source,r'<header class="masthead">.*?</nav>',lambda _: '<header class="masthead"><a class="mast-brand" aria-label="SAYMORA" href="' + root + '">' + wordmark + '</a>')
+                  parent_home = (base / ('en.html' if en else 'index.html')).read_text(encoding='utf-8')
+                  pair_match = re.search(r'<span class="header-pair" aria-hidden="true"><svg class="pair-red">.*?</span><img class="pair-green"[^>]+></span>',parent_home,re.S)
+                  assert pair_match, str(p)
+                  header_pair = pair_match[0].replace('src="assets/', 'src="/assets/')
+                  source = change(source,r'<header class="masthead">.*?</nav>',lambda _: '<header class="masthead"><a class="mast-brand" aria-label="SAYMORA" href="' + root + '">' + wordmark + '</a>' + header_pair)
                   source = change(source,r'(<footer class="sr-wrap sr-footer"><a) ',r'\1 class="sr-footer-brand" ')
                   if kind == 'ne-po-planu':
                       preview = re.search(r'<section class="sr-wrap sr-preview">.*?(<div class="concept sr-inline-player">.*)</section>\s*(?=<section)',source,re.S)
@@ -274,7 +284,7 @@ jobs:
                       source = source.replace('class="sr-page"','class="sr-page sr-about-page"',1)
                   assert original_head == source.split('</head>',1)[0], str(p)
                   assert source.count('<h1>') == 1, str(p)
-                  p.write_text(source.replace('</head>','<link rel="stylesheet" href="/editorial/saymora-chapters-v5.css"></head>',1),encoding='utf-8')
+                  p.write_text(source.replace('</head>','<link rel="stylesheet" href="/header-pair.css?v=4"><link rel="stylesheet" href="/editorial/saymora-chapters-v6.css"></head>',1),encoding='utf-8')
           PY
           test -s _site/index.html
       - uses: actions/upload-pages-artifact@v4
