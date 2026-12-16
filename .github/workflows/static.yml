@@ -68,9 +68,9 @@ jobs:
                       assert n == 1, (filename, lang)
                   album_cta = '<a class="release-link" href="https://music.yandex.ru/album/45138603" rel="noopener noreferrer">'
                   assert source.count(album_cta) == 1, filename
-                  cta_label = "Open album page" if prefix else "Открыть страницу альбома"
+                  cta_label = "Album and tracklist" if prefix else "К альбому и треклисту"
                   previous_label = "Explore the release" if prefix else "Открыть релиз"
-                  cta = '<a class="release-link" style="display:inline-flex;border:1px solid #b56b52;border-radius:5px;background:#28100e;padding:10px 14px;min-height:44px;color:#fff1d8;text-decoration:none" href="' + prefix + '/ne-po-planu/">' + cta_label + '</a>'
+                  cta = '<a class="release-link" style="display:inline-flex;align-items:center;border:0;background:none;padding:6px 2px;min-height:44px;color:#ebc8a6;text-decoration:underline;text-underline-offset:.35em;text-transform:none;font-weight:500;letter-spacing:.015em" href="' + prefix + '/ne-po-planu/">' + cta_label + '</a>'
                   assert source.count(album_cta + previous_label + '</a>') == 1, filename
                   source = source.replace(album_cta + previous_label + '</a>', cta, 1)
                   page.write_text(source, encoding="utf-8")
@@ -80,13 +80,29 @@ jobs:
               Path("_site/sitemap.xml").write_bytes(tostring(sitemap, encoding="utf-8", xml_declaration=True))
           editorial_css = Path("_site/editorial/site.css")
           editorial_css.write_text(editorial_css.read_text(encoding="utf-8") + '\n' + "@font-face{font-family:SaymoraEditorial;src:url('/assets/saymora-manrope-bold.woff') format('woff');font-style:normal;font-weight:700;font-display:swap}\n.sr-page .sr-release-hero h1{font:700 clamp(31px,3.84vw,62px)/1.07 SaymoraEditorial,Ubuntu,sans-serif;letter-spacing:-.04em;word-spacing:.07em;color:#f5dfb8}\n.sr-page .sr-about-hero h1{font:500 clamp(24px,2.1vw,32px)/1.2 Ubuntu,sans-serif;letter-spacing:.17em;color:#f4dfb8}\n.sr-page h2{font:500 clamp(23px,2.6vw,36px)/1.2 Ubuntu,sans-serif;letter-spacing:.12em;color:#f4dfb8}\n.sr-page .sr-light h2{color:#85553a}\n.sr-page h3{font:500 clamp(16px,1.4vw,19px)/1.4 Ubuntu,sans-serif}\n.sr-page .sr-slogan{font:700 clamp(29px,4vw,56px)/1.02 SaymoraEditorial,Ubuntu,sans-serif;letter-spacing:-.045em;color:#f6e9da;text-transform:uppercase}\n.sr-page .sr-release-hero .sr-lead{font:300 19px/1.58 Ubuntu,sans-serif;color:#f0dfc4}\n.sr-page .sr-about-hero .sr-lead{font:400 19px/1.65 Ubuntu,sans-serif;color:#f0dfc4}\n.sr-page .sr-kicker{font:500 13px/1.3 Ubuntu,sans-serif;letter-spacing:.15em;color:#efdab7}\n.sr-page .sr-light .sr-kicker{color:#85553a}\n.sr-page .masthead nav a{font:500 clamp(12px,1.3vw,19px)/1.5 Ubuntu,Arial,sans-serif;letter-spacing:.15em;color:#f6e5c5}\n.sr-page .masthead .locale-link{font:500 12px/1 Ubuntu,sans-serif;letter-spacing:.07em;color:#f5e5c7}\n.sr-page .sr-cta{font:500 14px/1.4 Ubuntu,sans-serif;letter-spacing:.1em;color:#fff1d8}\n@media(max-width:700px){.sr-page .sr-release-hero h1{font-size:clamp(24px,8.1vw,42px);line-height:1.04;letter-spacing:-.035em;color:#f6e9da}.sr-page .sr-release-hero .sr-lead,.sr-page .sr-about-hero .sr-lead{font-size:15px;line-height:1.55}.sr-page .sr-kicker{font-size:11px!important;letter-spacing:.14em}.sr-page h2{letter-spacing:.095em}.sr-page .sr-cta{font-size:12px;letter-spacing:.08em}}\n", encoding="utf-8")
-          versioned_css = editorial_css.with_name("site-saymora-v2.css")
+          versioned_css = editorial_css.with_name("site-saymora-v3.css")
           versioned_css.write_bytes(editorial_css.read_bytes())
           for name in ("about/index.html", "ne-po-planu/index.html", "en/about/index.html", "en/ne-po-planu/index.html"):
               page = Path("_site") / name
               text = page.read_text(encoding="utf-8")
               assert text.count('/editorial/site.css"') == 1, name
-              page.write_text(text.replace('/editorial/site.css"', '/editorial/site-saymora-v2.css"', 1), encoding="utf-8")
+              page.write_text(text.replace('/editorial/site.css"', '/editorial/site-saymora-v3.css"', 1), encoding="utf-8")
+          for route, skin in (("ne-po-planu/index.html", "index.html"), ("en/ne-po-planu/index.html", "en.html")):
+              target = Path("_site") / route
+              parent = (Path("_site") / skin).read_text(encoding="utf-8")
+              source = target.read_text(encoding="utf-8")
+              m = re.search(r'<div class="ep-preview-row">.*?</button></div>', parent, re.S)
+              assert m is not None, skin
+              player = m.group().replace('src="assets/', 'src="/assets/')
+              en = skin == "en.html"
+              label = "Listen to the preview" if en else "Послушать фрагмент"
+              fallback = '<noscript><a href="/assets/uzhe-svetlo-preview.m4a">' + label + '</a></noscript>'
+              skin_block = '<link rel="stylesheet" href="/ep-preview.css?v=1"><script defer src="/ep-preview.js?v=1"></script>'
+              source, n = re.subn(r'<audio controls preload="none".*?</audio>', lambda _: '<div class="concept sr-inline-player">' + player + fallback + '</div>', source, count=1, flags=re.S)
+              assert n == 1 and source.count('id="ep-preview-play"') == 1, route
+              assert source.count('</head>') == 1, route
+              target.write_text(source.replace('</head>', skin_block + '</head>', 1), encoding="utf-8")
+          versioned_css.write_text(versioned_css.read_text(encoding="utf-8") + '\n.sr-inline-player .ep-preview-row{margin:0;justify-content:flex-start}.sr-inline-player .ep-preview-play{width:min(100%,450px);min-height:59px;padding:8px 14px;background:#28100e;border-color:#b56b52aa;border-radius:5px}.sr-inline-player .ep-preview-action{font-weight:500;font-size:15px}.sr-inline-player .ep-preview-track{font-size:13px}.sr-inline-player .ep-preview-play:focus-visible{outline:2px solid #e6bd88;outline-offset:3px}\n', encoding="utf-8")
           PY
           test -s _site/index.html
       - uses: actions/upload-pages-artifact@v4
