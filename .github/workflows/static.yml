@@ -66,11 +66,20 @@ jobs:
                       regex = r'(<link rel="alternate" hreflang="' + lang + r'" href=")[^"]+("\s*>)'
                       source, n = re.subn(regex, lambda m: m[1] + "https://saymora.ru" + dest + m[2], source)
                       assert n == 1, (filename, lang)
+                  album_cta = '<a class="release-link" href="https://music.yandex.ru/album/45138603" rel="noopener noreferrer">'
+                  assert source.count(album_cta) == 1, filename
+                  cta_label = "Open album page" if prefix else "Открыть страницу альбома"
+                  previous_label = "Explore the release" if prefix else "Открыть релиз"
+                  cta = '<a class="release-link" style="display:inline-flex;border:1px solid #b56b52;border-radius:5px;background:#28100e;padding:10px 14px;min-height:44px;color:#fff1d8;text-decoration:none" href="' + prefix + '/ne-po-planu/">' + cta_label + '</a>'
+                  assert source.count(album_cta + previous_label + '</a>') == 1, filename
+                  source = source.replace(album_cta + previous_label + '</a>', cta, 1)
                   page.write_text(source, encoding="utf-8")
               sitemap = Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
               for route in ("/", "/en.html", "/ne-po-planu/", "/about/", "/en/ne-po-planu/", "/en/about/"):
                   SubElement(SubElement(sitemap, "url"), "loc").text = "https://saymora.ru" + route
               Path("_site/sitemap.xml").write_bytes(tostring(sitemap, encoding="utf-8", xml_declaration=True))
+          editorial_css = Path("_site/editorial/site.css")
+          editorial_css.write_text(editorial_css.read_text(encoding="utf-8") + '\n' + "@font-face{font-family:SaymoraEditorial;src:url('/assets/saymora-manrope-bold.woff') format('woff');font-style:normal;font-weight:700;font-display:swap}\n.sr-page .sr-release-hero h1{font:700 clamp(31px,3.84vw,62px)/1.07 SaymoraEditorial,Ubuntu,sans-serif;letter-spacing:-.04em;word-spacing:.07em;color:#f5dfb8}\n.sr-page .sr-about-hero h1{font:500 clamp(24px,2.1vw,32px)/1.2 Ubuntu,sans-serif;letter-spacing:.17em;color:#f4dfb8}\n.sr-page h2{font:500 clamp(23px,2.6vw,36px)/1.2 Ubuntu,sans-serif;letter-spacing:.12em;color:#f4dfb8}\n.sr-page .sr-light h2{color:#85553a}\n.sr-page h3{font:500 clamp(16px,1.4vw,19px)/1.4 Ubuntu,sans-serif}\n.sr-page .sr-slogan{font:700 clamp(29px,4vw,56px)/1.02 SaymoraEditorial,Ubuntu,sans-serif;letter-spacing:-.045em;color:#f6e9da;text-transform:uppercase}\n.sr-page .sr-release-hero .sr-lead{font:300 19px/1.58 Ubuntu,sans-serif;color:#f0dfc4}\n.sr-page .sr-about-hero .sr-lead{font:400 19px/1.65 Ubuntu,sans-serif;color:#f0dfc4}\n.sr-page .sr-kicker{font:500 13px/1.3 Ubuntu,sans-serif;letter-spacing:.15em;color:#efdab7}\n.sr-page .sr-light .sr-kicker{color:#85553a}\n.sr-page .masthead nav a{font:500 clamp(12px,1.3vw,19px)/1.5 Ubuntu,Arial,sans-serif;letter-spacing:.15em;color:#f6e5c5}\n.sr-page .masthead .locale-link{font:500 12px/1 Ubuntu,sans-serif;letter-spacing:.07em;color:#f5e5c7}\n.sr-page .sr-cta{font:500 14px/1.4 Ubuntu,sans-serif;letter-spacing:.1em;color:#fff1d8}\n@media(max-width:700px){.sr-page .sr-release-hero h1{font-size:clamp(24px,8.1vw,42px);line-height:1.04;letter-spacing:-.035em;color:#f6e9da}.sr-page .sr-release-hero .sr-lead,.sr-page .sr-about-hero .sr-lead{font-size:15px;line-height:1.55}.sr-page .sr-kicker{font-size:11px!important;letter-spacing:.14em}.sr-page h2{letter-spacing:.095em}.sr-page .sr-cta{font-size:12px;letter-spacing:.08em}}\n", encoding="utf-8")
           PY
           test -s _site/index.html
       - uses: actions/upload-pages-artifact@v4
