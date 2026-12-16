@@ -82,6 +82,12 @@ jobs:
                   more_about = '<p class="about-page-link"><a href="' + about_route + '" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:.35em">' + more_label + '</a></p>'
                   source, moved = re.subn(r'(<div class="about-copy">.*?)(</div>)', lambda m: m[1] + more_about + m[2], source, count=1, flags=re.S)
                   assert moved == 1, filename
+                  strip_link = r'<a\b[^>]*href="' + prefix + r'/ne-po-planu/"[^>]*>(?:(?!</a>).)*?<strong[^>]*>(?:Не по плану|Not as Planned|Not as planned)</strong>\s*</a>'
+                  def strip_label(match):
+                      anchor = match[0]
+                      return re.sub(r'\s+href="[^"]+"','',anchor,count=1)
+                  source, n = re.subn(strip_link, strip_label, source, count=1, flags=re.S|re.I)
+                  assert n == 1, (filename,'album chip')
                   page.write_text(source, encoding="utf-8")
               sitemap = Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
               for route in ("/", "/en.html", "/ne-po-planu/", "/about/", "/en/ne-po-planu/", "/en/about/"):
@@ -118,7 +124,7 @@ jobs:
           .sr-page .masthead,.sr-page .sr-wrap{width:min(1280px,100%);padding-inline:clamp(22px,5.5vw,76px)}
           .sr-page .masthead{min-height:66px;border-color:#a377594c}
           .sr-page .masthead .mast-brand{display:inline-flex;align-items:center;min-height:44px;visibility:visible;opacity:1}
-          .sr-page .mast-brand img{width:clamp(83px,11vw,135px);height:auto;display:block}
+          .sr-page .mast-brand img{width:clamp(120px,13vw,154px);height:auto;display:block}
           .sr-page .masthead .locale-link{display:inline-flex;min-height:44px;align-items:center}
           .sr-page :is(.sr-release-hero,.sr-about-hero){position:relative;isolation:isolate;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5.8vw,84px);padding-block:clamp(26px,5vw,72px)}
           .sr-page :is(.sr-release-hero,.sr-about-hero)::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:linear-gradient(180deg,#10090799 0%,#10090733 42%,#100907 100%),linear-gradient(95deg,#100907a6,#10090765 60%),url('/assets/saymora-fabric-still.webp') center/cover}
@@ -210,8 +216,11 @@ jobs:
             .sr-page .sr-footer .sr-footer-brand{margin-right:0}
           }
           @media(max-width:340px){.sr-page .sr-footer-contact{margin-right:auto}.sr-page .sr-platforms .sr-cta{font-size:12px}}
+          .sr-page #listen .sr-platforms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+          .sr-page #listen .sr-platforms .sr-cta{width:100%;justify-content:center;white-space:normal;text-align:center;line-height:1.2}
+          @media(max-width:700px){.sr-page #listen .sr-platforms{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
           '''
-          (base / 'editorial/saymora-chapters-v4.css').write_text(css, encoding='utf-8')
+          (base / 'editorial/saymora-chapters-v5.css').write_text(css, encoding='utf-8')
           def change(src, pattern, replacement):
               src, n = re.subn(pattern, replacement, src, count=1, flags=re.S)
               assert n == 1, pattern
@@ -245,6 +254,9 @@ jobs:
                           icon = '<img class="sr-platform-logo" src="' + icon_path + '" width="23" height="23" alt="" decoding="async">'
                           return m[1] + icon + '<span>' + m[3] + '</span></a>'
                       source = change(source,r'(<ul class="sr-platforms">)(.*?)(</ul>)',lambda m:m[1] + re.sub(r'(<a[^>]*href="([^"]+)"[^>]*>)([^<]+)</a>',stream_logo,m[2]) + m[3])
+                      anghami = '<li><a class="release-link sr-cta" href="https://play.anghami.com/album/1106677574" rel="noopener noreferrer"><img class="sr-platform-logo" src="https://upload.wikimedia.org/wikipedia/commons/f/f3/Anghami_Icon.svg" width="23" height="23" alt="" decoding="async"><span>Anghami</span></a></li>'
+                      source = change(source,r'(<ul class="sr-platforms">)(.*?)(</ul>)',lambda m:m[1] + m[2] + anghami + m[3])
+                      assert len(re.search(r'<ul class="sr-platforms">(.*?)</ul>',source,re.S)[1].split('<li>')) == 9, str(p)
                       assert source.count('id="ep-preview-play"') == 1 and '<audio controls' not in source
                   else:
                       seam = re.search(r'<figure class="sr-seam">.*?</figure>',source,re.S)
@@ -262,7 +274,7 @@ jobs:
                       source = source.replace('class="sr-page"','class="sr-page sr-about-page"',1)
                   assert original_head == source.split('</head>',1)[0], str(p)
                   assert source.count('<h1>') == 1, str(p)
-                  p.write_text(source.replace('</head>','<link rel="stylesheet" href="/editorial/saymora-chapters-v4.css"></head>',1),encoding='utf-8')
+                  p.write_text(source.replace('</head>','<link rel="stylesheet" href="/editorial/saymora-chapters-v5.css"></head>',1),encoding='utf-8')
           PY
           test -s _site/index.html
       - uses: actions/upload-pages-artifact@v4
