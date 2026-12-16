@@ -73,6 +73,15 @@ jobs:
                   cta = '<a class="release-link" style="display:inline-flex;align-items:center;border:0;background:none;padding:6px 2px;min-height:44px;color:#ebc8a6;text-decoration:underline;text-underline-offset:.35em;text-transform:none;font-weight:500;letter-spacing:.015em" href="' + prefix + '/ne-po-planu/">' + cta_label + '</a>'
                   assert source.count(album_cta + previous_label + '</a>') == 1, filename
                   source = source.replace(album_cta + previous_label + '</a>', cta, 1)
+                  about_label = "About" if prefix else "О проекте"
+                  about_route = prefix + "/about/"
+                  nav_about = '<a href="' + about_route + '">' + about_label + '</a></nav>'
+                  assert source.count(nav_about) == 1, filename
+                  source = source.replace(nav_about, '</nav>', 1)
+                  more_label = "More about SAYMORA" if prefix else "Подробнее о проекте"
+                  more_about = '<p class="about-page-link"><a href="' + about_route + '" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:.35em">' + more_label + '</a></p>'
+                  source, moved = re.subn(r'(<div class="about-copy">.*?)(</div>)', lambda m: m[1] + more_about + m[2], source, count=1, flags=re.S)
+                  assert moved == 1, filename
                   page.write_text(source, encoding="utf-8")
               sitemap = Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
               for route in ("/", "/en.html", "/ne-po-planu/", "/about/", "/en/ne-po-planu/", "/en/about/"):
