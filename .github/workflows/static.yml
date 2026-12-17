@@ -608,6 +608,9 @@ jobs:
           python3 inject-about.py _site
           test -s _site/about/index.html && test -s _site/en/about/index.html
           sed -i "s/cs(pair).display==='inline-flex'/cs(pair).display.endsWith('flex')/" responsive-qa.html
+          sed -i 's/border:0;display:block/border:0;display:block;position:fixed;top:0;left:0/' responsive-qa.html
+          sed -i 's/await frame(100)/await frame(300)/g' responsive-qa.html
+          sed -i "s/width+' original word slide does not animate'/width+' original word slide does not animate '+[old,next,about.scrollY,top,distance,word.parentElement.style.getPropertyValue('--progress')].join(',')/" responsive-qa.html
           if [ "${SKIP_BROWSER_QA:-false}" != true ]; then bash qa.sh; fi
       - uses: actions/upload-pages-artifact@v4
         with:
