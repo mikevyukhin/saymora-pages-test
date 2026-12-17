@@ -606,6 +606,16 @@ jobs:
           """)))
           PY
           sed -i "s/addEventListener('scroll',tick,{passive:true})/addEventListener('scroll',update,{passive:true})/" about-base.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('about-base.html')
+          pattern = r'<span class="pending"[^>]*>(<span>Telegram</span><svg\b.*?</svg>)</span>'
+          updated, count = re.subn(pattern, lambda m: '<a href="https://t.me/saymoramusic">' + m[1] + '</a>', p.read_text(), count=1, flags=re.S)
+          assert count == 1 and 'class="pending"' not in updated
+          p.write_text(updated)
+          PY
+          sed -i 's/blocks\.slice(0,2)/blocks/' responsive-qa.html
           python3 inject-about.py _site
           test -s _site/about/index.html && test -s _site/en/about/index.html
           sed -i "s/cs(pair).display==='inline-flex'/cs(pair).display.endsWith('flex')/" responsive-qa.html
