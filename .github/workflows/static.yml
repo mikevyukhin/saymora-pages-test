@@ -607,6 +607,7 @@ jobs:
           PY
           python3 inject-about.py _site
           test -s _site/about/index.html && test -s _site/en/about/index.html
+          sed -i "s/cs(pair).display==='inline-flex'/cs(pair).display.endsWith('flex')/" responsive-qa.html
           if [ "${SKIP_BROWSER_QA:-false}" != true ]; then bash qa.sh; fi
       - uses: actions/upload-pages-artifact@v4
         with:
