@@ -617,6 +617,20 @@ jobs:
           PY
           sed -i 's/blocks\.slice(0,2)/blocks/' responsive-qa.html
           python3 inject-about.py _site
+          python3 - <<'PY'
+          from pathlib import Path
+          css = '''<style id="motion-word-fit">
+          .motion .motion-inner{grid-template-columns:minmax(0,1fr);container-type:inline-size}
+          .motion .verbs{grid-column:1/-1;min-inline-size:0;max-inline-size:100%;font-size:min(174px,12.4cqw)}
+          .motion .verbs span{width:max-content}
+          @media(max-width:700px){.motion .verbs{font-size:min(82px,13.3cqw)}}
+          </style>'''
+          for route in ('about/index.html','en/about/index.html'):
+              p = Path('_site') / route
+              html = p.read_text(encoding='utf-8')
+              assert html.count('</head>') == 1 and 'motion-word-fit' not in html, route
+              p.write_text(html.replace('</head>', css + '</head>', 1), encoding='utf-8')
+          PY
           test -s _site/about/index.html && test -s _site/en/about/index.html
           sed -i "s/cs(pair).display==='inline-flex'/cs(pair).display.endsWith('flex')/" responsive-qa.html
           sed -i 's/border:0;display:block/border:0;display:block;position:fixed;top:0;left:0/' responsive-qa.html
