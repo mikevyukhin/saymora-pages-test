@@ -644,6 +644,42 @@ jobs:
           unzip -q saymora-video.zip -d /tmp/saymora-video
           python3 /tmp/saymora-video/install.py _site
           test -s _site/video/index.html && test -s _site/en/video/index.html
+      - name: Fold the swallow before touch navigation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          css = '''<style id="saymora-touch-fold">
+          @media (prefers-reduced-motion: no-preference){
+            .saymora-thread__link.is-folding .saymora-thread__wing{transform:rotate(-17deg);opacity:0;transition-duration:145ms}
+          }
+          </style>'''
+          script = '''<script id="saymora-touch-entry">
+          (() => {
+            const bird = document.querySelector('.saymora-thread__link');
+            if (!bird) return;
+            const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+            let timer = 0;
+            bird.addEventListener('click', (event) => {
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || reduced.matches || (event.pointerType === 'mouse' && bird.matches(':hover'))) return;
+              event.preventDefault();
+              if (timer) return;
+              bird.classList.add('is-folding');
+              timer = window.setTimeout(() => window.location.assign(bird.href), 260);
+            });
+            window.addEventListener('pageshow', () => {
+              window.clearTimeout(timer);
+              timer = 0;
+              bird.classList.remove('is-folding');
+            });
+          })();
+          </script>'''
+          for name in ('index.html', 'en.html'):
+              path = Path('_site') / name
+              text = path.read_text(encoding='utf-8')
+              assert text.count('class="saymora-thread__link"') == 1 and text.count('</head>') == 1 and text.count('</body>') == 1, name
+              text = text.replace('</head>', css + '</head>', 1).replace('</body>', script + '</body>', 1)
+              path.write_text(text, encoding='utf-8')
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
