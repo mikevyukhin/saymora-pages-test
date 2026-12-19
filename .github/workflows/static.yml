@@ -649,10 +649,20 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           css = '''<style id="saymora-touch-fold">
+          .saymora-thread__link{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
           .saymora-thread__link.is-folding .saymora-thread__wing{transform:none;opacity:0;transition:none}
+          @media (hover:none), (pointer:coarse){
+            .saymora-thread__link:not(.is-folding) .saymora-thread__wing{opacity:1;transform:none}
+          }
           @media (prefers-reduced-motion: no-preference){
             .saymora-thread__link.is-folding .saymora-thread__wing{animation:saymoraTapFold 480ms cubic-bezier(.22,.65,.32,1) both}
-            @keyframes saymoraTapFold{
+            .saymora-thread__link.is-folding{transform-origin:61% 65%;animation:saymoraTapPress 480ms ease-out both}
+              @keyframes saymoraTapPress{
+                0%,100%{transform:none}
+                24%{transform:rotate(-4deg) scale(.96)}
+                56%{transform:rotate(2deg)}
+              }
+              @keyframes saymoraTapFold{
               0%{opacity:1;transform:none}
               25%{opacity:1;transform:rotate(14deg) scale(1.32)}
               68%{opacity:.96;transform:rotate(-33deg) scale(.93,.66)}
@@ -665,15 +675,20 @@ jobs:
             const bird = document.querySelector('.saymora-thread__link');
             if (!bird) return;
             const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+            const hover = matchMedia('(hover: hover) and (pointer: fine)');
+            let touched = false;
             let timer = 0;
+            bird.addEventListener('pointerdown', (event) => { touched = event.pointerType !== 'mouse'; });
+            bird.addEventListener('touchstart', () => { touched = true; }, {passive:true});
             bird.addEventListener('click', (event) => {
-              if (event.defaultPrevented || (typeof event.button === "number" && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (event.pointerType === 'mouse' && bird.matches(':hover'))) return;
+              if (event.defaultPrevented || (typeof event.button === "number" && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (!touched && hover.matches && event.pointerType === 'mouse' && bird.matches(':hover'))) return;
               event.preventDefault();
               if (timer) return;
               bird.classList.add('is-folding');
-              timer = window.setTimeout(() => window.location.assign(bird.href), reduced.matches ? 165 : 690);
+              timer = window.setTimeout(() => window.location.assign(bird.href), reduced.matches ? 480 : 690);
             });
-            window.addEventListener('pageshow', () => {
+            window.addEventListener('pageshow', (event) => {
+              if (!event.persisted) return;
               window.clearTimeout(timer);
               timer = 0;
               bird.classList.remove('is-folding');
