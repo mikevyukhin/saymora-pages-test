@@ -638,6 +638,12 @@ jobs:
           sed -i "s/width+' original word slide does not animate'/width+' original word slide does not animate '+[old,next,about.scrollY,top,distance,word.parentElement.style.getPropertyValue('--progress')].join(',')/" responsive-qa.html
           sed -i "s/;await frame(300);/;about.dispatchEvent(new about.Event('scroll'));await frame(300);/g" responsive-qa.html
           if [ "${SKIP_BROWSER_QA:-false}" != true ]; then bash qa.sh; fi
+      - name: Add SAYMORA video page and home entry
+        run: |
+          echo "7615fee356ddc85ebd740cd9a48502436e9a2b36b17107d252ecb561d0f1b59b  saymora-video.zip" | sha256sum -c -
+          unzip -q saymora-video.zip -d /tmp/saymora-video
+          python3 /tmp/saymora-video/install.py _site
+          test -s _site/video/index.html && test -s _site/en/video/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
