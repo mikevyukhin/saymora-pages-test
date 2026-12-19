@@ -649,8 +649,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           css = '''<style id="saymora-touch-fold">
+          .saymora-thread__link.is-folding .saymora-thread__wing{transform:none;opacity:0;transition:none}
           @media (prefers-reduced-motion: no-preference){
-            .saymora-thread__link.is-folding .saymora-thread__wing{transform:rotate(-17deg);opacity:0;transition-duration:145ms}
+            .saymora-thread__link.is-folding .saymora-thread__wing{animation:saymoraTapFold 480ms cubic-bezier(.22,.65,.32,1) both}
+            @keyframes saymoraTapFold{
+              0%{opacity:1;transform:none}
+              25%{opacity:1;transform:rotate(14deg) scale(1.32)}
+              68%{opacity:.96;transform:rotate(-33deg) scale(.93,.66)}
+              100%{opacity:0;transform:rotate(-61deg) scale(.78,.25)}
+            }
           }
           </style>'''
           script = '''<script id="saymora-touch-entry">
@@ -660,11 +667,11 @@ jobs:
             const reduced = matchMedia('(prefers-reduced-motion: reduce)');
             let timer = 0;
             bird.addEventListener('click', (event) => {
-              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || reduced.matches || (event.pointerType === 'mouse' && bird.matches(':hover'))) return;
+              if (event.defaultPrevented || (typeof event.button === "number" && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (event.pointerType === 'mouse' && bird.matches(':hover'))) return;
               event.preventDefault();
               if (timer) return;
               bird.classList.add('is-folding');
-              timer = window.setTimeout(() => window.location.assign(bird.href), 260);
+              timer = window.setTimeout(() => window.location.assign(bird.href), reduced.matches ? 165 : 690);
             });
             window.addEventListener('pageshow', () => {
               window.clearTimeout(timer);
