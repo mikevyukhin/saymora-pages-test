@@ -702,6 +702,72 @@ jobs:
               text = text.replace('</head>', css + '</head>', 1).replace('</body>', script + '</body>', 1)
               path.write_text(text, encoding='utf-8')
           PY
+      - name: Add SAYMORA official TikTok links
+        run: |
+          python3 - _site <<'PY'
+          from pathlib import Path
+          import json,re,sys
+          root=Path(sys.argv[1])
+          tiktok='https://www.tiktok.com/@saymoramusic'
+          icon='<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>'
+          social_title=['Социальные сети SAYMORA','SAYMORA on social media']
+          pages=['index.html','en.html','about/index.html','en/about/index.html','ne-po-planu/index.html','en/ne-po-planu/index.html','video/index.html','en/video/index.html']
+          def add_style(html,style):
+              assert html.count('</head>')==1
+              return html.replace('</head>',style+'</head>',1)
+          def schema(html, route):
+              def replace(m):
+                  data=json.loads(m[2])
+                  nodes=data.get('@graph',[data])
+                  found=False
+                  for n in nodes:
+                      if n.get('@type')=='MusicGroup' and n.get('name')=='SAYMORA':
+                          # Identify the same artist on the public official domain; preserve all existing aliases.
+                          if n.get('url','').startswith('https://saymora-background-compare.alpinedough9.chatgpt.site/'):
+                              n['url']='https://saymora.ru/'
+                          if not n.get('@id'):n['@id']='https://saymora.ru/#saymora'
+                          refs=n.setdefault('sameAs',[])
+                          if tiktok not in refs:refs.append(tiktok)
+                          found=True
+                  return m[1]+json.dumps(data,ensure_ascii=False)+m[3] if found else m[0]
+              return re.sub(r'(<script\b[^>]*type="application/ld\+json"[^>]*>)(.*?)(</script>)',replace,html,flags=re.S)
+          # Reuse the exact existing visual language and monochromatic brand icons on home.
+          navs={}
+          for f in ['about/index.html','en/about/index.html']:
+              html=(root/f).read_text(encoding='utf-8')
+              m=re.search(r'<nav aria-label="(?:Соцсети SAYMORA|SAYMORA on social media)">(.*?)</nav>',html,re.S)
+              assert m, f
+              navs[f.startswith('en/')]=m[1].strip()+'\n<a href="'+tiktok+'" rel="noopener noreferrer"><span>TikTok</span>'+icon+'</a>'
+          for f in pages:
+              p=root/f; html=p.read_text(encoding='utf-8')
+              assert tiktok not in html,f
+              en=f=='en.html' or f.startswith('en/')
+              if f in ['index.html','en.html']:
+                  # Add social links below the existing separate collaboration contact, before wordmark.
+                  block='<section class="sm-footer-social" aria-label="'+social_title[en]+'"><div class="sm-social-label">'+social_title[en]+'</div><nav>'+navs[en]+'</nav></section>\n  '
+                  assert html.count('<a class="foot-brand"')==1
+                  html=html.replace('<a class="foot-brand"',block+'<a class="foot-brand"',1)
+                  style='''<style id="sm-tiktok-social">.footer .sm-footer-social{width:min(100%,440px);margin:24px auto 22px;padding:14px 0;border-block:1px solid #c5a77c55;color:inherit}.footer .sm-social-label{font-size:13px;letter-spacing:.055em;line-height:1.45;text-align:center;margin-bottom:7px}.footer .sm-footer-social nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;align-items:stretch}.footer .sm-footer-social nav>a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:51px;padding:5px 0;text-decoration:none;color:inherit;font-size:13px;letter-spacing:0;white-space:nowrap}.footer .sm-footer-social nav>a:hover,.footer .sm-footer-social nav>a:focus-visible{color:#ebc8a6;text-decoration:underline;text-underline-offset:4px}.footer .sm-footer-social nav>a svg{width:23px;height:23px;display:block;fill:currentColor;flex:none}@media(max-width:600px){.footer .sm-footer-social{max-width:280px;margin-block:20px 18px}.footer .sm-footer-social nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px}}</style>'''
+                  html=add_style(html,style)
+              elif 'about/' in f:
+                  html,n=re.subn(r'(<nav aria-label="(?:Соцсети SAYMORA|SAYMORA on social media)">).*?(</nav>)',lambda m:m[1]+'\n'+navs[en]+'\n'+m[2],html,flags=re.S)
+                  assert n==1,f
+                  html=add_style(html,'''<style id="sm-tiktok-social">.social nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px}@media(max-width:650px){.social nav{grid-template-columns:repeat(2,minmax(0,1fr));max-width:280px;margin-inline:auto;gap:5px 16px}}</style>''')
+              elif 'ne-po-planu/' in f:
+                  anchor='<a class="sm-footer-tiktok" href="'+tiktok+'" rel="noopener noreferrer">TikTok</a>'
+                  html,n=re.subn(r'(<footer class="sr-wrap sr-footer">.*?)(</footer>)',lambda m:m[1]+anchor+m[2],html,flags=re.S)
+                  assert n==1,f
+                  html=add_style(html,'''<style id="sm-tiktok-social">.sr-footer{flex-wrap:wrap;gap:12px 24px}.sr-footer .sm-footer-tiktok{white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}</style>''')
+              else:
+                  # Keep link cards' actual video destinations intact; only an additional channel link in footer.
+                  anchor='<a href="'+tiktok+'" rel="noopener noreferrer">TikTok ↗</a>'
+                  html,n=re.subn(r'(<footer>.*?<a href="https://www.youtube.com/@saymoramusic">.*?</a>)(</footer>)',lambda m:m[1]+anchor+m[2],html,flags=re.S)
+                  assert n==1,f
+              html=schema(html,f)
+              assert tiktok in html and 'https://t.me/Fravashi' in html if f in ['index.html','en.html'] else tiktok in html,f
+              p.write_text(html,encoding='utf-8')
+          print('SAYMORA TikTok links: 8 verified pages')
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
