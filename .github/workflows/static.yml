@@ -768,6 +768,76 @@ jobs:
               p.write_text(html,encoding='utf-8')
           print('SAYMORA TikTok links: 8 verified pages')
           PY
+      - name: Improve SAYMORA previews, accessibility and initial load
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, json, html
+          base='https://saymora.ru/'
+          pages=[base+x for x in ('','en.html','ne-po-planu/','about/','en/ne-po-planu/','en/about/','video/','en/video/')]
+          def file(url):
+              path=url[len(base):].split('?')[0]
+              return Path('_site') / (path+'index.html' if not path or path.endswith('/') else path)
+          def write(url,text):
+              file(url).write_text(text,encoding='utf-8')
+          for src,new,old,rep in [('locale-final.js?v=1','locale-final.js?v=2','/index.html','/'),('final-background.css?v=8','final-background.css?v=9','flute-detail-motion-optimized.webp','dolshe-nas-cutout.webp')]:
+           s=file(base+src).read_text();assert old in s
+           write(base+new,s.replace(old,rep))
+          style='\n#sound-code .track.t0 .track-label {color:#fff0d9 !important}\n#sound-code .track.t1 .track-label {color:#fff !important;text-shadow:0 1px 2px #321822}\n#sound-code .track.t2 .track-label {color:#140907 !important}\n'+"""
+          .footer .sm-footer-social{color:#493427}.footer .sm-footer-social nav>a:is(:hover,:focus-visible){color:#802915}
+          .footer .video-index{display:flex;width:fit-content;align-items:center;min-height:44px;margin:6px auto;color:#493427;text-underline-offset:.3em;text-decoration:underline}
+          html.defer-art body .concept .visual-world .forest-world .chapter-art::before,
+          html.defer-art .chapter-art .flute-mouth-patch,
+          html.defer-art .chapter-art .centered-gold span,
+          html.defer-art .chapter-art .centered-gold span::after{background-image:none!important}
+          html.defer-art .chapter-art .centered-gold{mask-image:none!important}
+          """
+          js="""(() => {
+           if (!('IntersectionObserver' in window) || location.hash) return;
+           const root = document.documentElement;
+           const reveal = () => {
+             root.classList.remove('defer-art');
+             observer.disconnect();
+           };
+           const observer = new IntersectionObserver(entries => {
+             if (entries.some(item => item.isIntersecting)) reveal();
+           }, {rootMargin:'900px 0px'});
+           document.addEventListener('DOMContentLoaded', () => {
+             const art = document.querySelector('#second-ep .chapter-art');
+             if (art) observer.observe(art); else reveal();
+           }, {once:true});
+           window.addEventListener('hashchange', reveal, {once:true});
+           window.addEventListener('beforeprint', reveal, {once:true});
+           root.classList.add('defer-art');
+          })();"""
+          for i,u in enumerate(pages):
+           if i in (3,5):continue
+           s=file(u).read_text()
+           en=i in (1,4,5,7)
+           if i<2:
+            for key,val in [('og:url',u),('og:image',base+'assets/portal-art-v2.webp')]:
+             s,n=re.subn('(<meta property="'+key+'" content=")[^"]+',lambda m:m[1]+val,s)
+             assert n==1, (key,u)
+            s=s.replace('./index.html','/').replace('locale-final.js?v=1','locale-final.js?v=2').replace('final-background.css?v=8','final-background.css?v=9')
+            s=s.replace('</head>','<style>'+style+'</style><script>'+js+'</script></head>')
+            link='<a class="video-index" href="'+('/en/video/' if en else '/video/')+'">'+('Video' if en else 'Видео')+'</a>'
+            s=s.replace('<a class="foot-brand"',link+'\n  <a class="foot-brand"')
+            s=s.replace('"sameAs": ["https://www.tiktok.com/@saymoramusic"]','"sameAs": ["https://www.tiktok.com/@saymoramusic", "https://www.youtube.com/@saymoramusic"]')
+           elif i in (2,4):
+            s=re.sub('<img [^>]*Anghami_Icon.svg[^>]*>','',s)
+           elif i>=6:
+            videos=list(dict.fromkeys(re.findall('href="(https://www.youtube.com/shorts/[^"]+)"',s)))
+            ld={'@context':'https://schema.org','@type':'CollectionPage','url':u,'name':html.unescape(re.search('<title>(.*?)</title>',s)[1]),'inLanguage':'en' if en else 'ru','mainEntity':{'@type':'ItemList','itemListElement':[{'@type':'ListItem','position':j,'url':v} for j,v in enumerate(videos,1)]}}
+            s=s.replace('</head>','''<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+          <link rel="alternate" hreflang="x-default" href="https://saymora.ru/video/">
+          <style>.top a{display:inline-flex;min-height:44px;align-items:center;justify-content:center}.top nav a[lang]{min-width:44px;margin-right:-10px}.top nav{gap:6px}@media(max-width:355px){.top{gap:4px}.top nav{font-size:12px}}</style>
+          <script type="application/ld+json">'''+json.dumps(ld,ensure_ascii=False)+'</script></head>')
+           else:continue
+           assert 'chatgpt.site' not in s and 'Anghami_Icon.svg' not in s, u
+           if i<2: assert 'class="video-index"' in s and 'class="saymora-thread__link"' in s
+           if i>=6: assert videos and 'CollectionPage' in s
+           write(u,s)
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
