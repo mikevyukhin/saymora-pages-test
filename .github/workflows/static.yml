@@ -838,6 +838,62 @@ jobs:
            if i>=6: assert videos and 'CollectionPage' in s
            write(u,s)
           PY
+      - name: Prepare lighter artwork and refine interactive details
+        run: |
+          python3 -m venv "$RUNNER_TEMP/saymora-art"
+          "$RUNNER_TEMP/saymora-art/bin/python" -m pip install --only-binary=:all: --no-deps Pillow==11.3.0
+          "$RUNNER_TEMP/saymora-art/bin/python" - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          root=Path('_site')
+          assets=root/'assets'
+          for name in ['dolshe-nas-cutout','flute-balanced-correction','flute-balanced-gold-mask']:
+              source=assets/(name+'.webp')
+              im=Image.open(source).convert('RGBA')
+              mask=name.endswith('mask')
+              if mask:
+                  alpha=im.getchannel('A')
+                  im=Image.new('RGBA',im.size,'white')
+                  im.putalpha(alpha)
+              mobile=assets/(name+'-1280.webp')
+              resized=im.resize((1280,round(im.height*1280/im.width)),Image.Resampling.LANCZOS)
+              resized.save(mobile,quality=94,lossless=mask,method=6)
+              assert Image.open(mobile).getchannel('A').tobytes()==resized.getchannel('A').tobytes()
+              assert mobile.stat().st_size<source.stat().st_size
+          style="""<style id="saymora-wing-and-rhythm">
+          #sound-code .t0 .beats i{color:#ffdbad;border-color:#ffdbad83}
+          @media (prefers-reduced-motion:no-preference){
+           @keyframes swallowRest{
+            0%,12%,100%{rotate:0deg}
+            4%{rotate:-6deg}
+            8%{rotate:1.5deg}
+           }
+           .saymora-thread__link:not(.is-folding):not(:focus-visible) .saymora-thread__wing{animation:swallowRest 7s ease-in-out infinite}
+          }
+          @media (hover:hover){
+           .saymora-thread__link:not(.is-folding):hover .saymora-thread__wing{animation:none}
+          }
+          @media (prefers-reduced-motion:reduce){
+           #sound-code .beats i.on::before,#sound-code .beats i svg,.saymora-thread__link,.saymora-thread__wing{animation:none!important;transition:none!important}
+          }
+          @media(max-width:700px),(min-width:1024px) and (max-width:1600px) and (max-resolution:1.25dppx){
+           html:not(.defer-art) #second-ep .chapter-art::before,
+           html:not(.defer-art) #second-ep .centered-gold span{background-image:url(/assets/dolshe-nas-cutout-1280.webp)!important}
+           html:not(.defer-art) #second-ep .flute-mouth-patch,
+           html:not(.defer-art) #second-ep .centered-gold span::after{background-image:url(/assets/flute-balanced-correction-1280.webp)!important}
+           html:not(.defer-art) #second-ep .centered-gold{mask-image:url(/assets/flute-balanced-gold-mask-1280.webp)}
+          }
+          </style>"""
+          for lang in ('','en/'):
+              home=root/('en.html' if lang else 'index.html')
+              s=home.read_text()
+              assert 'reduced.matches ? 480 : 690' in s
+              s=s.replace('reduced.matches ? 480 : 690','reduced.matches ? 0 : 690')
+              home.write_text(s.replace('</head>',style+'</head>'))
+              video=root/lang/'video/index.html'
+              v=video.read_text()
+              video.write_text(v.replace('</head>','<style>footer a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}@media(max-width:700px){footer{row-gap:4px}footer a:first-child{flex-basis:100%}}</style></head>'))
+          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
