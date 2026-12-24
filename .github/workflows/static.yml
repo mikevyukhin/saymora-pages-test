@@ -894,6 +894,13 @@ jobs:
               v=video.read_text()
               video.write_text(v.replace('</head>','<style>footer a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}@media(max-width:700px){footer{row-gap:4px}footer a:first-child{flex-basis:100%}}</style></head>'))
           PY
+      - name: Add six song pages, video pages and search metadata
+        run: |
+          echo '7c8e01d346f65ab63dc4e3e9702629539d77afaa39f12b0e4984a7623be6cd37  .github/workflows/saymora-songs.zip' | sha256sum -c -
+          unzip -p .github/workflows/saymora-songs.zip seo.patch | patch -d _site --batch --forward --fuzz=0 -p1
+          unzip -nq .github/workflows/saymora-songs.zip -x seo.patch -d _site
+          test -s _site/tracks/uzhe-svetlo/index.html
+          test -s _site/video/ya-na-polchasa/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
