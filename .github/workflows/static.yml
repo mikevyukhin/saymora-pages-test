@@ -901,6 +901,7 @@ jobs:
           unzip -nq .github/workflows/saymora-songs.zip -x seo.patch -d _site
           test -s _site/tracks/uzhe-svetlo/index.html
           test -s _site/video/ya-na-polchasa/index.html
+          printf '%s\n' '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head><body>Verification: 4f9079ef7f9f9ae4</body></html>' > _site/yandex_4f9079ef7f9f9ae4.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
