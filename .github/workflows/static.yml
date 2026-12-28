@@ -920,6 +920,8 @@ jobs:
           grep -q 'flow-word-slide' _site/en/about/index.html
       - name: Connect release links, platform events and defer About layers
         run: python3 .github/workflows/listeners.py
+      - name: Style music controls and accessible song previews
+        run: python3 .github/workflows/controls.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
