@@ -910,6 +910,14 @@ jobs:
           test "$(find _site/about/flow-v1 -name '*.png' | wc -l)" -eq 10
           grep -q 'id="orbit"' _site/about/index.html
           grep -q 'id="orbit"' _site/en/about/index.html
+      - name: Apply About entry and restore the scroll word transition
+        run: |
+          echo '48ee70a2de88139c73a02f5885cf7a2379c9c06a2fbd0d3e67a806474ab8409d  .github/workflows/about-entry.patch' | sha256sum -c -
+          patch -d _site --batch --forward --fuzz=0 -p1 < .github/workflows/about-entry.patch
+          grep -q 'about-entry-a' _site/index.html
+          grep -q 'about-entry-a' _site/en.html
+          grep -q 'flow-word-slide' _site/about/index.html
+          grep -q 'flow-word-slide' _site/en/about/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
