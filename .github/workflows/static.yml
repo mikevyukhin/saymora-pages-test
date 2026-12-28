@@ -902,6 +902,14 @@ jobs:
           test -s _site/tracks/uzhe-svetlo/index.html
           test -s _site/video/ya-na-polchasa/index.html
           printf '%s\n' '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head><body>Verification: 4f9079ef7f9f9ae4</body></html>' > _site/yandex_4f9079ef7f9f9ae4.html
+      - name: Apply approved SAYMORA About scenes (RU and EN)
+        run: |
+          echo '1f272c0e7aa28cc08298f87ae5a4785f6103f157b6185f4ecff1afb58d1fb8eb  .github/workflows/saymora-about.zip' | sha256sum -c -
+          unzip -p .github/workflows/saymora-about.zip about.patch | patch -d _site --batch --forward --fuzz=0 -p1
+          unzip -nq .github/workflows/saymora-about.zip 'about/flow-v1/*.png' -d _site
+          test "$(find _site/about/flow-v1 -name '*.png' | wc -l)" -eq 10
+          grep -q 'id="orbit"' _site/about/index.html
+          grep -q 'id="orbit"' _site/en/about/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
