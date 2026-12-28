@@ -5,8 +5,8 @@
 -</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "url": "https://saymora.ru/", "name": "SAYMORA", "alternateName": "Саймора"}</script></head>
 +</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "url": "https://saymora.ru/", "name": "SAYMORA", "alternateName": "Саймора"}</script><style id="about-entry-a">
 +body .concept .bells-about .bells-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);max-width:1080px;padding-block:clamp(12px,3vw,34px);gap:clamp(16px,5vw,55px)}
-+body .concept .bells-about .bell-scene{max-width:380px;justify-self:center;animation:none}
-+body .concept .bells-about .bell,body .concept .bells-about .bell-clapper{animation:none}
++body .concept .bells-about .bell-scene{max-width:380px;justify-self:center}
++/* Keep the original bell-sway-clean and clapper-natural animations and reduced-motion rules. */
 +body .concept .bells-about .about-heading{margin-bottom:14px}
 +body .concept .bells-about .about-copy p{margin:0 0 12px}
 +body .concept .bells-about .about-teaser-title{font-weight:700;font-size:clamp(17px,2vw,22px);line-height:1.28;letter-spacing:-.01em;color:#392b25}
@@ -69,8 +69,8 @@
 -</style></head>
 +</style><style id="about-entry-a">
 +body .concept .bells-about .bells-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);max-width:1080px;padding-block:clamp(12px,3vw,34px);gap:clamp(16px,5vw,55px)}
-+body .concept .bells-about .bell-scene{max-width:380px;justify-self:center;animation:none}
-+body .concept .bells-about .bell,body .concept .bells-about .bell-clapper{animation:none}
++body .concept .bells-about .bell-scene{max-width:380px;justify-self:center}
++/* Keep the original bell-sway-clean and clapper-natural animations and reduced-motion rules. */
 +body .concept .bells-about .about-heading{margin-bottom:14px}
 +body .concept .bells-about .about-copy p{margin:0 0 12px}
 +body .concept .bells-about .about-teaser-title{font-weight:700;font-size:clamp(17px,2vw,22px);line-height:1.28;letter-spacing:-.01em;color:#392b25}

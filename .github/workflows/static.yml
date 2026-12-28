@@ -912,7 +912,7 @@ jobs:
           grep -q 'id="orbit"' _site/en/about/index.html
       - name: Apply About entry and restore the scroll word transition
         run: |
-          echo '48ee70a2de88139c73a02f5885cf7a2379c9c06a2fbd0d3e67a806474ab8409d  .github/workflows/about-entry.patch' | sha256sum -c -
+          echo '437bb5ddf4e500228d2e728ee3fcdfb6d22ca02daf380c10c13647bfc3da6945  .github/workflows/about-entry.patch' | sha256sum -c -
           patch -d _site --batch --forward --fuzz=0 -p1 < .github/workflows/about-entry.patch
           grep -q 'about-entry-a' _site/index.html
           grep -q 'about-entry-a' _site/en.html
