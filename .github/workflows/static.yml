@@ -918,6 +918,8 @@ jobs:
           grep -q 'about-entry-a' _site/en.html
           grep -q 'flow-word-slide' _site/about/index.html
           grep -q 'flow-word-slide' _site/en/about/index.html
+      - name: Connect release links, platform events and defer About layers
+        run: python3 .github/workflows/listeners.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
