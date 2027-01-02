@@ -924,7 +924,7 @@ jobs:
         run: python3 .github/workflows/controls.py
       - name: Build the second SAYMORA EP and track pages (RU and EN)
         run: |
-          echo '7735af9c2054b27761556cfd4c934a6d0e963cef5c07988ee582d92aca58183f  .github/workflows/saymora-dolshe-nas.zip' | sha256sum -c -
+          echo '5fa6dcb4c1b155b3dba4061981101d975834d2d6c60b0afe7bc965a406c76911  .github/workflows/saymora-dolshe-nas.zip' | sha256sum -c -
           unzip -nq .github/workflows/saymora-dolshe-nas.zip
           python3 release/dolshe-nas/build.py
           python3 release/dolshe-nas/check.py
